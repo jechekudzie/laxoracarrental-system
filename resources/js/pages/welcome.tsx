@@ -18,8 +18,6 @@ import { dashboard, login } from '@/routes';
 const GOLD = '#c2943f';
 const GOLD_LIGHT = '#d4ab5e';
 const DARK = '#0a0a0a';
-const TAGLINE = 'Where every ride feels first class.';
-
 // ── Fleet data ─────────────────────────────────────────────────────────────
 const fleet = [
     { name: 'Toyota Hilux', variant: 'Double Cab · Silver', seats: 5, category: 'SUV / 4×4', popular: true, tags: ['Off-road', 'Rugged'] },
@@ -43,38 +41,6 @@ const steps = [
     { num: '03', title: 'Drive With Confidence', body: 'Pick up your fully serviced vehicle and enjoy the road — with Laxora\'s support every mile.' },
 ];
 
-// ── Typewriter ─────────────────────────────────────────────────────────────
-function TypewriterText() {
-    const [displayed, setDisplayed] = useState('');
-    const [showCursor, setShowCursor] = useState(true);
-    const [done, setDone] = useState(false);
-
-    useEffect(() => {
-        let i = 0;
-        const type = setInterval(() => {
-            i++;
-            setDisplayed(TAGLINE.slice(0, i));
-            if (i >= TAGLINE.length) { clearInterval(type); setDone(true); }
-        }, 45);
-        return () => clearInterval(type);
-    }, []);
-
-    useEffect(() => {
-        if (!done) return;
-        const blink = setInterval(() => setShowCursor(c => !c), 530);
-        return () => clearInterval(blink);
-    }, [done]);
-
-    return (
-        <span>
-            {displayed}
-            <span
-                className="ml-0.5 inline-block w-[2px] rounded-sm align-middle"
-                style={{ height: '0.8em', background: GOLD_LIGHT, opacity: showCursor ? 1 : 0, transition: 'opacity 0.1s' }}
-            />
-        </span>
-    );
-}
 
 // ── Car SVG ────────────────────────────────────────────────────────────────
 function CarSilhouette({ dark = true }: { dark?: boolean }) {
@@ -175,38 +141,86 @@ export default function Welcome() {
                     </div>
                 </header>
 
-                {/* ══ HERO — dark ══════════════════════════════════════════ */}
-                <section className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden pt-16"
-                    style={{ background: 'linear-gradient(160deg, #0a0a0a 0%, #130e01 55%, #0a0a0a 100%)' }}>
+                {/* ══ HERO — dark, big shout ═══════════════════════════════ */}
+                <section className="relative flex min-h-screen flex-col justify-between overflow-hidden pt-16"
+                    style={{ background: 'linear-gradient(160deg, #0a0a0a 0%, #120d00 50%, #0a0a0a 100%)' }}>
 
-                    {/* Grid overlay */}
-                    <div className="absolute inset-0 opacity-[0.04]"
-                        style={{ backgroundImage: `linear-gradient(rgba(194,148,63,1) 1px, transparent 1px), linear-gradient(90deg, rgba(194,148,63,1) 1px, transparent 1px)`, backgroundSize: '60px 60px' }} />
+                    <style>{`
+                        @keyframes heroFadeUp {
+                            from { opacity: 0; transform: translateY(24px); }
+                            to   { opacity: 1; transform: translateY(0); }
+                        }
+                        .h-badge  { animation: heroFadeUp .7s cubic-bezier(.16,1,.3,1) .1s both; }
+                        .h-setup  { animation: heroFadeUp .7s cubic-bezier(.16,1,.3,1) .25s both; }
+                        .h-shout  { animation: heroFadeUp .8s cubic-bezier(.16,1,.3,1) .35s both; }
+                        .h-sub    { animation: heroFadeUp .7s cubic-bezier(.16,1,.3,1) .55s both; }
+                        .h-ctas   { animation: heroFadeUp .7s cubic-bezier(.16,1,.3,1) .65s both; }
+                        .h-car    { animation: heroFadeUp 1s  cubic-bezier(.16,1,.3,1) .75s both; }
+                        .h-stats  { animation: heroFadeUp .7s cubic-bezier(.16,1,.3,1) .9s  both; }
+                    `}</style>
 
-                    {/* Glow orbs */}
-                    <div className="absolute top-24 right-1/3 h-80 w-80 rounded-full blur-3xl" style={{ background: 'rgba(194,148,63,0.1)' }} />
-                    <div className="absolute bottom-32 left-1/4 h-64 w-64 rounded-full blur-3xl" style={{ background: 'rgba(194,148,63,0.06)' }} />
+                    {/* Subtle grid */}
+                    <div className="absolute inset-0 opacity-[0.03]"
+                        style={{ backgroundImage: `linear-gradient(rgba(194,148,63,1) 1px, transparent 1px), linear-gradient(90deg, rgba(194,148,63,1) 1px, transparent 1px)`, backgroundSize: '56px 56px' }} />
 
-                    <div className="relative z-10 mx-auto max-w-7xl px-6 text-center">
-                        <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-bold uppercase tracking-[3px]"
-                            style={{ borderColor: 'rgba(194,148,63,0.4)', background: 'rgba(194,148,63,0.08)', color: GOLD_LIGHT }}>
-                            <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ background: GOLD }} />
-                            Premium Car Rental · Zimbabwe
+                    {/* Gold radial glow — centred low */}
+                    <div className="absolute bottom-0 left-1/2 h-[60vh] w-[70vw] -translate-x-1/2 rounded-full blur-3xl"
+                        style={{ background: 'radial-gradient(ellipse, rgba(194,148,63,0.14) 0%, transparent 70%)' }} />
+
+                    {/* LAXORA watermark */}
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center select-none overflow-hidden">
+                        <span className="font-black uppercase leading-none"
+                            style={{ fontSize: 'clamp(100px, 24vw, 380px)', color: 'rgba(255,255,255,0.018)', letterSpacing: '-0.04em' }}>
+                            LAXORA
+                        </span>
+                    </div>
+
+                    {/* Main content */}
+                    <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center px-6 py-20 text-center">
+
+                        {/* Badge */}
+                        <div className="h-badge mx-auto mb-10 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-[10px] font-bold uppercase tracking-[3px]"
+                            style={{ borderColor: 'rgba(194,148,63,0.35)', background: 'rgba(194,148,63,0.07)', color: GOLD_LIGHT }}>
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: GOLD }} />
+                            Premium Car Rental · Harare · Zimbabwe
                         </div>
 
-                        <h1 className="mx-auto max-w-4xl text-6xl font-black leading-[1.05] tracking-tight text-white sm:text-7xl lg:text-8xl">
-                            Luxury On<br />
-                            <span style={{ color: GOLD }}>Every Road.</span>
-                        </h1>
-
-                        <p className="mx-auto mt-5 text-lg font-medium sm:text-xl" style={{ color: 'rgba(255,255,255,0.5)' }}>
-                            <TypewriterText />
+                        {/* "where every ride feels" — setup */}
+                        <p className="h-setup font-semibold uppercase tracking-[6px] text-white/35"
+                            style={{ fontSize: 'clamp(11px, 1.6vw, 20px)', letterSpacing: '0.3em' }}>
+                            where every ride feels
                         </p>
 
-                        <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+                        {/* FIRST CLASS. — the shout */}
+                        <h1 className="h-shout font-black uppercase leading-[0.9] tracking-tight"
+                            style={{
+                                fontSize: 'clamp(72px, 14vw, 210px)',
+                                background: `linear-gradient(135deg, ${GOLD} 0%, ${GOLD_LIGHT} 40%, #e8c47a 60%, ${GOLD} 100%)`,
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                                backgroundClip: 'text',
+                                letterSpacing: '-0.03em',
+                            }}>
+                            First Class.
+                        </h1>
+
+                        {/* Horizontal rule with glow */}
+                        <div className="h-sub mx-auto my-8 flex items-center gap-4" style={{ width: 'min(480px, 80vw)' }}>
+                            <div className="h-px flex-1" style={{ background: `linear-gradient(90deg, transparent, rgba(194,148,63,0.4))` }} />
+                            <div className="h-1.5 w-1.5 rounded-full" style={{ background: GOLD }} />
+                            <div className="h-px flex-1" style={{ background: `linear-gradient(90deg, rgba(194,148,63,0.4), transparent)` }} />
+                        </div>
+
+                        {/* Sub-copy */}
+                        <p className="h-sub mx-auto max-w-sm text-sm leading-relaxed text-white/40">
+                            Premium vehicles, impeccable service, and unforgettable journeys — across Zimbabwe and beyond.
+                        </p>
+
+                        {/* CTAs */}
+                        <div className="h-ctas mt-10 flex flex-wrap items-center justify-center gap-4">
                             <a href="#fleet"
                                 className="inline-flex items-center gap-2.5 rounded-xl px-8 py-4 text-sm font-bold text-black transition-all hover:scale-[1.02] hover:shadow-2xl"
-                                style={{ background: `linear-gradient(135deg, ${GOLD}, ${GOLD_LIGHT})`, boxShadow: `0 8px 40px rgba(194,148,63,0.3)` }}>
+                                style={{ background: `linear-gradient(135deg, ${GOLD}, ${GOLD_LIGHT})`, boxShadow: `0 8px 40px rgba(194,148,63,0.28)` }}>
                                 View Our Fleet <ArrowRight className="h-4 w-4" />
                             </a>
                             <a href="#contact"
@@ -215,33 +229,29 @@ export default function Welcome() {
                                 Book a Vehicle <Phone className="h-4 w-4" />
                             </a>
                         </div>
-
-                        {/* Car SVG */}
-                        <div className="mx-auto mt-14 max-w-3xl">
-                            <CarSilhouette dark />
-                        </div>
-
-                        {/* Stats */}
-                        <div className="mx-auto mt-8 grid max-w-2xl grid-cols-2 gap-4 sm:grid-cols-4">
-                            {[
-                                { value: '8+', label: 'Premium Vehicles' },
-                                { value: '4×4', label: 'Off-Road Ready' },
-                                { value: '70', label: 'Seat Capacity' },
-                                { value: '24/7', label: 'Support' },
-                            ].map(s => (
-                                <div key={s.label} className="rounded-xl p-4 text-center"
-                                    style={{ background: 'rgba(194,148,63,0.06)', border: '1px solid rgba(194,148,63,0.12)' }}>
-                                    <p className="text-2xl font-extrabold" style={{ color: GOLD }}>{s.value}</p>
-                                    <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-widest text-white/40">{s.label}</p>
-                                </div>
-                            ))}
-                        </div>
                     </div>
 
-                    {/* Scroll cue */}
-                    <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
-                        <div className="h-10 w-6 rounded-full border" style={{ borderColor: 'rgba(194,148,63,0.3)' }}>
-                            <div className="mx-auto mt-2 h-2 w-1 rounded-full" style={{ background: GOLD }} />
+                    {/* Car — bottom of hero, large */}
+                    <div className="h-car relative z-10 mx-auto w-full max-w-5xl px-4 pb-10">
+                        <CarSilhouette dark />
+                    </div>
+
+                    {/* Stats strip */}
+                    <div className="h-stats relative z-10 border-t" style={{ borderColor: 'rgba(194,148,63,0.1)', background: 'rgba(0,0,0,0.4)' }}>
+                        <div className="mx-auto grid max-w-3xl grid-cols-4 divide-x"
+                            style={{ divideColor: 'rgba(194,148,63,0.1)' }}>
+                            {[
+                                { value: '8+', label: 'Vehicles' },
+                                { value: '4×4', label: 'Off-Road' },
+                                { value: '70 seats', label: 'Coach' },
+                                { value: '24/7', label: 'Support' },
+                            ].map(s => (
+                                <div key={s.label} className="py-4 text-center"
+                                    style={{ borderColor: 'rgba(194,148,63,0.1)' }}>
+                                    <p className="text-base font-extrabold sm:text-lg" style={{ color: GOLD }}>{s.value}</p>
+                                    <p className="text-[9px] font-semibold uppercase tracking-widest text-white/30">{s.label}</p>
+                                </div>
+                            ))}
                         </div>
                     </div>
                 </section>
