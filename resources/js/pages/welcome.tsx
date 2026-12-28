@@ -1,5 +1,18 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Check, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import {
+    CalendarCheck,
+    Check,
+    Fuel,
+    Gauge,
+    Mail,
+    MapPin,
+    MessageCircle,
+    Phone,
+    Settings2,
+    ShieldCheck,
+    Sparkles,
+    Users,
+} from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dashboard, login } from '@/routes';
@@ -82,16 +95,22 @@ const DESTINATIONS: Destination[] = [
 
 const PHOTO_CREDITS: PhotoCredit[] = [
     {
-        subject: 'Victoria Falls from the air',
-        author: 'Diego Delso',
-        licence: 'CC BY-SA 4.0',
-        href: 'https://commons.wikimedia.org/wiki/File:Cataratas_Victoria,_Zambia-Zimbabue,_2018-07-27,_DD_05.jpg',
+        subject: 'Black Toyota Fortuner',
+        author: 'Captainmorlypogi1959',
+        licence: 'CC0',
+        href: 'https://commons.wikimedia.org/wiki/File:Toyota_Fortuner_4x2_E_2024_(3).jpg',
     },
     {
         subject: 'Toyota Fortuner',
-        author: 'Husskeyy',
-        licence: 'CC BY-SA 4.0',
-        href: 'https://commons.wikimedia.org/wiki/File:Toyota_Fortuner_in_Milnerton,_Cape_Town.jpg',
+        author: 'Autosdeprimera',
+        licence: 'CC BY 3.0',
+        href: 'https://commons.wikimedia.org/wiki/File:2021_Toyota_Fortuner_4.0_SRV_4x4_(Colombia)_front_view.png',
+    },
+    {
+        subject: 'Leather interior',
+        author: 'rawpixel',
+        licence: 'CC0',
+        href: 'https://www.rawpixel.com/image/6032420/car-interior-free-public-domain-cc0-photo',
     },
     {
         subject: 'Toyota Hilux',
@@ -149,6 +168,13 @@ const REQUIREMENTS = [
     'At least 2 years of driving experience',
     'National ID or passport',
     'An International Driving Permit for foreign drivers, where required',
+];
+
+const PREPARATION = [
+    'Serviced on schedule and checked before it leaves the yard',
+    'Valeted inside and out',
+    'Inspected with you at handover, using our written checklist',
+    'Licensed and insured for Zimbabwean roads',
 ];
 
 const STEPS = [
@@ -334,6 +360,44 @@ export default function Welcome({ fleet }: { fleet: FleetVehicle[] }) {
     const [dropOff, setDropOff] = useState('');
     const [destination, setDestination] = useState(DESTINATIONS[0]);
     const kilometres = useCountUp(destination.km);
+    const [category, setCategory] = useState('All');
+
+    const categories = useMemo(
+        () => [
+            ...new Set(
+                fleet
+                    .map((item) => item.category)
+                    .filter((name): name is string => Boolean(name)),
+            ),
+        ],
+        [fleet],
+    );
+    const visibleFleet =
+        category === 'All'
+            ? fleet
+            : fleet.filter((item) => item.category === category);
+    const assurances = [
+        {
+            icon: ShieldCheck,
+            title: 'Insured fleet',
+            body: 'Every vehicle is licensed and insured.',
+        },
+        {
+            icon: Gauge,
+            title: `${fleet[0]?.km_per_day_limit ?? 200} km a day`,
+            body: 'Included in every daily rate.',
+        },
+        {
+            icon: Sparkles,
+            title: 'Valeted for you',
+            body: 'Serviced and cleaned before each hire.',
+        },
+        {
+            icon: CalendarCheck,
+            title: 'Refundable deposit',
+            body: 'Returned when the vehicle comes back as it left.',
+        },
+    ];
 
     const vehicle = fleet.find((item) => item.name === vehicleName) ?? null;
     const days = rentalDays(pickup, dropOff);
@@ -428,14 +492,16 @@ export default function Welcome({ fleet }: { fleet: FleetVehicle[] }) {
                 <main id="top">
                     {/* Hero */}
                     <section className="relative isolate overflow-hidden">
-                        <div className="absolute inset-0 -z-10 bg-[#0D0D0D]">
-                            <img
-                                src="/images/home/hero.jpg"
-                                alt=""
-                                className="lx-kenburns h-full w-full object-cover"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/50" />
-                            <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-transparent to-transparent" />
+                        <div className="absolute inset-0 -z-10 bg-black">
+                            <div className="absolute inset-y-0 right-0 w-full overflow-hidden lg:w-[66%]">
+                                <img
+                                    src="/images/home/hero.jpg"
+                                    alt=""
+                                    className="lx-kenburns h-full w-full object-cover object-[45%_40%]"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-r from-black via-black/55 to-black/10 lg:via-black/25 lg:to-transparent" />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/40" />
+                            </div>
                         </div>
 
                         <div className="mx-auto flex min-h-[780px] max-w-7xl flex-col justify-end px-5 pt-40 pb-14 sm:px-10 lg:min-h-[min(100svh,940px)]">
@@ -640,26 +706,87 @@ export default function Welcome({ fleet }: { fleet: FleetVehicle[] }) {
                         </div>
                     </section>
 
+                    {/* Assurances */}
+                    <section
+                        aria-label="Included with every hire"
+                        className="border-y border-[#C2943F]/25 bg-black"
+                    >
+                        <ul className="mx-auto grid max-w-7xl gap-x-10 gap-y-8 px-5 py-12 sm:grid-cols-2 sm:px-10 lg:grid-cols-4">
+                            {assurances.map(
+                                ({ icon: Icon, title, body }, index) => (
+                                    <li key={title}>
+                                        <Reveal
+                                            wait={index * 110}
+                                            className="flex gap-4"
+                                        >
+                                            <Icon
+                                                className="mt-1 h-7 w-7 shrink-0 text-[#C2943F]"
+                                                strokeWidth={1.25}
+                                                aria-hidden
+                                            />
+                                            <div>
+                                                <p
+                                                    className={`${SERIF} text-xl`}
+                                                >
+                                                    {title}
+                                                </p>
+                                                <p className="mt-1.5 text-[15px] leading-relaxed text-white/60">
+                                                    {body}
+                                                </p>
+                                            </div>
+                                        </Reveal>
+                                    </li>
+                                ),
+                            )}
+                        </ul>
+                    </section>
+
                     {/* Fleet */}
                     <section
                         id="fleet"
                         className="scroll-mt-20 bg-[#F6F1E6] text-[#14110B]"
                     >
                         <div className="mx-auto max-w-7xl px-5 py-28 sm:px-10">
-                            <Reveal className="max-w-2xl">
-                                <h2
-                                    className={`${SERIF} text-5xl leading-[1.05] tracking-[-0.01em] sm:text-7xl`}
-                                >
-                                    The fleet
-                                </h2>
-                                <p className="mt-6 text-lg leading-relaxed text-[#5B5346]">
-                                    Every vehicle is serviced on schedule,
-                                    licensed, insured and valeted before each
-                                    hire. Rates include{' '}
-                                    {fleet[0]?.km_per_day_limit ?? 200} km a
-                                    day.
-                                </p>
-                            </Reveal>
+                            <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
+                                <Reveal className="max-w-2xl">
+                                    <h2
+                                        className={`${SERIF} text-5xl leading-[1.05] tracking-[-0.01em] sm:text-7xl`}
+                                    >
+                                        Choose your vehicle
+                                    </h2>
+                                    <p className="mt-6 text-lg leading-relaxed text-[#5B5346]">
+                                        From an economical hybrid for town to a
+                                        30-seat coach for the whole party. Daily
+                                        rates in US dollars.
+                                    </p>
+                                </Reveal>
+
+                                {categories.length > 1 && (
+                                    <div
+                                        role="group"
+                                        aria-label="Filter by vehicle type"
+                                        className="flex flex-wrap gap-2"
+                                    >
+                                        {['All', ...categories].map((name) => {
+                                            const isActive = name === category;
+
+                                            return (
+                                                <button
+                                                    key={name}
+                                                    type="button"
+                                                    aria-pressed={isActive}
+                                                    onClick={() =>
+                                                        setCategory(name)
+                                                    }
+                                                    className={`border px-5 py-2.5 text-[15px] font-medium transition-colors duration-300 outline-none focus-visible:ring-2 focus-visible:ring-[#7A5718] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F1E6] ${isActive ? 'border-[#14110B] bg-[#14110B] text-[#F6F1E6]' : 'border-[#14110B]/25 text-[#14110B] hover:border-[#14110B]'}`}
+                                                >
+                                                    {name}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
 
                             {fleet.length === 0 ? (
                                 <p className="mt-12 border border-[#D8CDB6] p-8 text-lg text-[#3A3327]">
@@ -673,25 +800,18 @@ export default function Welcome({ fleet }: { fleet: FleetVehicle[] }) {
                                     for what is available today.
                                 </p>
                             ) : (
-                                <ul className="mt-16 grid gap-x-10 gap-y-20 md:grid-cols-2">
-                                    {fleet.map((item, index) => {
+                                <ul className="mt-16 grid gap-8 md:grid-cols-2 xl:grid-cols-3">
+                                    {visibleFleet.map((item, index) => {
                                         const photo = photoFor(item.name);
-                                        const specs = [
-                                            item.category,
-                                            item.seats
-                                                ? `${item.seats} seats`
-                                                : null,
-                                            capitalise(item.transmission),
-                                            capitalise(item.fuel_type),
-                                        ].filter(Boolean);
 
                                         return (
-                                            <li key={item.name}>
-                                                <Reveal
-                                                    wait={(index % 2) * 140}
-                                                    className="group"
-                                                >
-                                                    <div className="relative aspect-[16/10] overflow-hidden bg-[#E4DCCB]">
+                                            <li
+                                                key={item.name}
+                                                className="lx-fade-up"
+                                                style={delay(index * 90)}
+                                            >
+                                                <article className="group flex h-full flex-col bg-white shadow-[0_1px_0_rgba(20,17,11,0.08)] transition-shadow duration-500 hover:shadow-[0_30px_60px_-30px_rgba(20,17,11,0.45)]">
+                                                    <div className="relative aspect-[16/11] overflow-hidden bg-[#E4DCCB]">
                                                         {photo ? (
                                                             <img
                                                                 src={photo}
@@ -702,61 +822,166 @@ export default function Welcome({ fleet }: { fleet: FleetVehicle[] }) {
                                                         ) : (
                                                             <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#1A1508] to-black px-8 text-center">
                                                                 <span
-                                                                    className={`${SERIF} lx-gold-text text-5xl italic`}
+                                                                    className={`${SERIF} lx-gold-text text-4xl italic`}
                                                                 >
                                                                     {item.name}
                                                                 </span>
-                                                                <span className="mt-4 text-[15px] text-white/60">
+                                                                <span className="mt-3 text-[15px] text-white/60">
                                                                     Photographs
                                                                     sent on
                                                                     request
                                                                 </span>
                                                             </div>
                                                         )}
+                                                        {item.category && (
+                                                            <span className="absolute top-4 left-4 bg-black/80 px-3 py-1.5 text-[13px] font-medium text-[#E3C77F] backdrop-blur-sm">
+                                                                {item.category}
+                                                            </span>
+                                                        )}
                                                     </div>
-                                                    <div className="mt-7 flex items-end justify-between gap-6 border-b border-[#14110B]/15 pb-6">
-                                                        <div>
-                                                            <h3
-                                                                className={`${SERIF} text-4xl leading-tight`}
-                                                            >
-                                                                {item.name}
-                                                            </h3>
-                                                            <p className="mt-2 text-[15px] text-[#5B5346]">
-                                                                {specs.join(
-                                                                    ', ',
-                                                                )}
+
+                                                    <div className="flex flex-1 flex-col p-7">
+                                                        <h3
+                                                            className={`${SERIF} text-3xl leading-tight`}
+                                                        >
+                                                            {item.name}
+                                                        </h3>
+
+                                                        <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-[#5B5346]">
+                                                            {item.seats && (
+                                                                <li className="flex items-center gap-2">
+                                                                    <Users
+                                                                        className="h-[18px] w-[18px] text-[#7A5718]"
+                                                                        strokeWidth={
+                                                                            1.5
+                                                                        }
+                                                                        aria-hidden
+                                                                    />
+                                                                    {item.seats}{' '}
+                                                                    seats
+                                                                </li>
+                                                            )}
+                                                            {item.transmission && (
+                                                                <li className="flex items-center gap-2">
+                                                                    <Settings2
+                                                                        className="h-[18px] w-[18px] text-[#7A5718]"
+                                                                        strokeWidth={
+                                                                            1.5
+                                                                        }
+                                                                        aria-hidden
+                                                                    />
+                                                                    {capitalise(
+                                                                        item.transmission,
+                                                                    )}
+                                                                </li>
+                                                            )}
+                                                            {item.fuel_type && (
+                                                                <li className="flex items-center gap-2">
+                                                                    <Fuel
+                                                                        className="h-[18px] w-[18px] text-[#7A5718]"
+                                                                        strokeWidth={
+                                                                            1.5
+                                                                        }
+                                                                        aria-hidden
+                                                                    />
+                                                                    {capitalise(
+                                                                        item.fuel_type,
+                                                                    )}
+                                                                </li>
+                                                            )}
+                                                        </ul>
+
+                                                        <div className="[margin-block-start:1.75rem] mt-auto flex items-end justify-between gap-4 border-t border-[#14110B]/12 pt-6">
+                                                            <p>
+                                                                <span className="block text-sm text-[#5B5346]">
+                                                                    From
+                                                                </span>
+                                                                <span
+                                                                    className={`${SERIF} text-4xl leading-none tabular-nums`}
+                                                                >
+                                                                    {formatMoney(
+                                                                        item.daily_rate,
+                                                                        item.currency,
+                                                                    )}
+                                                                </span>
+                                                                <span className="ml-1.5 text-sm text-[#5B5346]">
+                                                                    a day
+                                                                </span>
                                                             </p>
-                                                        </div>
-                                                        <p className="shrink-0 text-right">
-                                                            <span
-                                                                className={`${SERIF} block text-4xl leading-tight tabular-nums`}
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    choose(
+                                                                        item.name,
+                                                                    )
+                                                                }
+                                                                aria-label={`Reserve the ${item.name}`}
+                                                                className="h-12 bg-[#14110B] px-6 text-[15px] font-semibold text-[#F6F1E6] transition-colors duration-300 outline-none hover:bg-[#C2943F] hover:text-black focus-visible:ring-2 focus-visible:ring-[#7A5718] focus-visible:ring-offset-2"
                                                             >
-                                                                {formatMoney(
-                                                                    item.daily_rate,
-                                                                    item.currency,
-                                                                )}
-                                                            </span>
-                                                            <span className="text-sm text-[#5B5346]">
-                                                                a day
-                                                            </span>
-                                                        </p>
+                                                                Reserve
+                                                            </button>
+                                                        </div>
                                                     </div>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            choose(item.name)
-                                                        }
-                                                        className="relative mt-5 pb-1 text-[15px] font-semibold text-[#7A5718] outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-[0.35] after:bg-[#C2943F] after:transition-transform after:duration-500 hover:after:scale-x-100 focus-visible:ring-2 focus-visible:ring-[#7A5718] focus-visible:ring-offset-4 focus-visible:ring-offset-[#F6F1E6]"
-                                                    >
-                                                        Price this vehicle for
-                                                        my dates
-                                                    </button>
-                                                </Reveal>
+                                                </article>
                                             </li>
                                         );
                                     })}
                                 </ul>
                             )}
+                        </div>
+                    </section>
+
+                    {/* Prepared for you */}
+                    <section className="bg-black">
+                        <div className="mx-auto grid max-w-7xl gap-14 px-5 py-28 sm:px-10 lg:grid-cols-2 lg:items-center">
+                            <Reveal>
+                                <div className="relative">
+                                    <div className="aspect-[4/3] overflow-hidden">
+                                        <img
+                                            src="/images/home/interior.jpg"
+                                            alt="Tan leather seats in a freshly valeted car"
+                                            loading="lazy"
+                                            className="lx-kenburns h-full w-full object-cover"
+                                        />
+                                    </div>
+                                    <span className="pointer-events-none absolute -right-4 -bottom-4 hidden h-full w-full border border-[#C2943F]/50 sm:block" />
+                                </div>
+                            </Reveal>
+                            <Reveal wait={160}>
+                                <h2
+                                    className={`${SERIF} text-5xl leading-[1.05] tracking-[-0.01em] sm:text-6xl`}
+                                >
+                                    Prepared before{' '}
+                                    <em className="lx-gold-text pr-1">
+                                        you arrive
+                                    </em>
+                                </h2>
+                                <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/70">
+                                    First class is in the details. Before every
+                                    hire, each vehicle goes through the same
+                                    preparation.
+                                </p>
+                                <ul className="mt-9 space-y-5">
+                                    {PREPARATION.map((line) => (
+                                        <li
+                                            key={line}
+                                            className="flex gap-4 text-[17px] leading-snug text-white/85"
+                                        >
+                                            <Check
+                                                className="mt-0.5 h-5 w-5 shrink-0 text-[#E3C77F]"
+                                                aria-hidden
+                                            />
+                                            {line}
+                                        </li>
+                                    ))}
+                                </ul>
+                                <a
+                                    href="#estimate"
+                                    className={`${goldButton} mt-11`}
+                                >
+                                    Reserve your vehicle
+                                </a>
+                            </Reveal>
                         </div>
                     </section>
 
