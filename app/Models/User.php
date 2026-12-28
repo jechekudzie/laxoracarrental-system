@@ -56,6 +56,17 @@ class User extends Authenticatable
     }
 
     /**
+     * Customer-only accounts (mobile sign-ups) belong to the mobile app and
+     * must not reach the web back office. A staff role on top of the customer
+     * role grants access.
+     */
+    public function canAccessBackend(): bool
+    {
+        return ! $this->hasRole(UserRole::Customer->value)
+            || $this->hasAnyRole(UserRole::staffValues());
+    }
+
+    /**
      * @return HasOne<Customer, $this>
      */
     public function customer(): HasOne
