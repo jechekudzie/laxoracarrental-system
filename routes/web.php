@@ -12,6 +12,7 @@ use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\EmployeeController;
 use App\Http\Controllers\Web\ExpenseTemplateController;
 use App\Http\Controllers\Web\FinanceController;
+use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\InvoiceController;
 use App\Http\Controllers\Web\MaintenanceController;
 use App\Http\Controllers\Web\OperationalExpenseController;
@@ -27,7 +28,7 @@ use App\Http\Controllers\Web\VehicleController;
 use App\Http\Controllers\Web\WorkerTaskController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', HomeController::class)->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');

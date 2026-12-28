@@ -1,506 +1,1044 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import {
-    ArrowRight,
-    Car,
-    CheckCircle,
-    ChevronRight,
-    Clock,
-    Mail,
-    MapPin,
-    Phone,
-    Shield,
-    Star,
-    Users,
-} from 'lucide-react';
+import { Check, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { dashboard, login } from '@/routes';
 
-const GOLD = '#c2943f';
-const GOLD_LIGHT = '#d4ab5e';
-const DARK = '#0a0a0a';
-// ── Fleet data ─────────────────────────────────────────────────────────────
-const fleet = [
-    { name: 'Toyota Hilux', variant: 'Double Cab · Silver', seats: 5, category: 'SUV / 4×4', popular: true, tags: ['Off-road', 'Rugged'] },
-    { name: 'Toyota Hilux Rocco', variant: 'Double Cab · Sport', seats: 5, category: 'SUV / 4×4', popular: false, tags: ['Sport', 'Style'] },
-    { name: 'Toyota Fortuner', variant: 'SUV', seats: 7, category: 'Family SUV', popular: true, tags: ['Spacious', 'Premium'] },
-    { name: 'Toyota Coaster', variant: 'Mini Bus', seats: 25, category: 'Mini Coach', popular: false, tags: ['Group', 'Corporate'] },
-    { name: 'Nissan Bus', variant: 'Coach', seats: 70, category: 'Coach', popular: false, tags: ['Events', 'Long Distance'] },
-    { name: 'Honda HR-V', variant: 'Hybrid', seats: 5, category: 'Eco Hybrid', popular: false, tags: ['Eco-friendly', 'Efficient'] },
+type FleetVehicle = {
+    name: string;
+    category: string | null;
+    seats: number | null;
+    transmission: string | null;
+    fuel_type: string | null;
+    daily_rate: number;
+    currency: string;
+    km_per_day_limit: number | null;
+    units: number;
+};
+
+type Destination = {
+    name: string;
+    km: number;
+    photo: string;
+    note: string;
+    suits: string;
+};
+
+type PhotoCredit = {
+    subject: string;
+    author: string;
+    licence: string;
+    href: string;
+};
+
+const CONTACT = {
+    phoneDisplay: '+263 77 000 0000',
+    phoneHref: 'tel:+26377000000',
+    whatsapp: '26377000000',
+    email: 'hello@laxora.co.zw',
+    city: 'Harare, Zimbabwe',
+};
+
+const SERIF = "font-['Bodoni_Moda',Didot,'Bodoni_MT',serif]";
+
+const FLEET_PHOTOS: Array<[keyword: string, photo: string]> = [
+    ['rocco', '/images/home/hilux-rocco.jpg'],
+    ['hilux', '/images/home/hilux.jpg'],
+    ['fortuner', '/images/home/fortuner.jpg'],
+    ['coaster', '/images/home/coaster.jpg'],
+    ['fit', '/images/home/fit.jpg'],
 ];
 
-const benefits = [
-    { icon: Shield, title: 'Fully Insured Fleet', body: 'Every vehicle is comprehensively insured and maintained to the highest safety standards.' },
-    { icon: Star, title: 'Premium Experience', body: 'Meticulous attention to cleanliness, comfort, and presentation — nothing less.' },
-    { icon: Clock, title: 'Flexible Rentals', body: 'Hours to weeks — we tailor every booking to your schedule and requirements.' },
-    { icon: Users, title: 'Professional Service', body: 'Our trained team supports you from first enquiry to the moment you return the keys.' },
+const DESTINATIONS: Destination[] = [
+    {
+        name: 'Nyanga',
+        km: 268,
+        photo: '/images/home/nyanga.jpg',
+        note: 'Mountain passes, trout dams and cool air in the Eastern Highlands.',
+        suits: 'Fortuner or Hilux for the steep gravel sections.',
+    },
+    {
+        name: 'Great Zimbabwe',
+        km: 320,
+        photo: '/images/home/great-zimbabwe.jpg',
+        note: 'The stone city outside Masvingo, on tar all the way.',
+        suits: 'Any vehicle. The Fit is the economical choice.',
+    },
+    {
+        name: 'Kariba',
+        km: 365,
+        photo: '/images/home/kariba.jpg',
+        note: 'Houseboats, tiger fishing and sunsets over the lake.',
+        suits: 'Fortuner for families, Coaster for a group.',
+    },
+    {
+        name: 'Victoria Falls',
+        km: 878,
+        photo: '/images/home/victoria-falls.jpg',
+        note: 'Two days at an easy pace through Bulawayo and Hwange.',
+        suits: 'Fortuner or Hilux, with room for luggage.',
+    },
 ];
 
-const steps = [
-    { num: '01', title: 'Choose Your Vehicle', body: 'Browse our premium fleet and select the car that fits your journey — solo, family, or group.' },
-    { num: '02', title: 'Confirm Your Booking', body: 'Call or WhatsApp us. We\'ll handle the paperwork and have your vehicle ready.' },
-    { num: '03', title: 'Drive With Confidence', body: 'Pick up your fully serviced vehicle and enjoy the road — with Laxora\'s support every mile.' },
+const PHOTO_CREDITS: PhotoCredit[] = [
+    {
+        subject: 'Victoria Falls from the air',
+        author: 'Diego Delso',
+        licence: 'CC BY-SA 4.0',
+        href: 'https://commons.wikimedia.org/wiki/File:Cataratas_Victoria,_Zambia-Zimbabue,_2018-07-27,_DD_05.jpg',
+    },
+    {
+        subject: 'Toyota Fortuner',
+        author: 'Husskeyy',
+        licence: 'CC BY-SA 4.0',
+        href: 'https://commons.wikimedia.org/wiki/File:Toyota_Fortuner_in_Milnerton,_Cape_Town.jpg',
+    },
+    {
+        subject: 'Toyota Hilux',
+        author: 'Chanokchon',
+        licence: 'CC BY-SA 4.0',
+        href: 'https://commons.wikimedia.org/wiki/File:2020_Toyota_Hilux_Revo_Prerunner_Double-Cab_2.4_Mid.jpg',
+    },
+    {
+        subject: 'Toyota Hilux Rocco',
+        author: 'Chanokchon',
+        licence: 'CC BY-SA 4.0',
+        href: 'https://commons.wikimedia.org/wiki/File:2020_Toyota_Hilux_Revo_4x4_Double-Cab_2.8_Rocco.jpg',
+    },
+    {
+        subject: 'Toyota Coaster',
+        author: 'Novoklimov',
+        licence: 'CC0',
+        href: 'https://commons.wikimedia.org/wiki/File:Toyota_Coaster_in_Egypt_04.jpg',
+    },
+    {
+        subject: 'Honda Fit',
+        author: 'TTTNIS',
+        licence: 'CC0',
+        href: 'https://commons.wikimedia.org/wiki/File:2015-2017_Honda_Fit_Hybrid_F_Package.jpg',
+    },
+    {
+        subject: 'Nyanga',
+        author: 'Seabifar',
+        licence: 'CC BY-SA 4.0',
+        href: 'https://commons.wikimedia.org/wiki/File:Eastern_Highlands_Nyanga.jpg',
+    },
+    {
+        subject: 'Great Zimbabwe',
+        author: 'Janice Bell',
+        licence: 'CC BY-SA 4.0',
+        href: 'https://commons.wikimedia.org/wiki/File:Great-zim-aerial-looking-West.JPG',
+    },
+    {
+        subject: 'Kariba',
+        author: 'Zimrh',
+        licence: 'CC BY-SA 3.0',
+        href: 'https://commons.wikimedia.org/wiki/File:Kariba_Kapenta_Rig.JPG',
+    },
+    {
+        subject: 'Victoria Falls',
+        author: 'Bernard Gagnon',
+        licence: 'CC BY-SA 4.0',
+        href: 'https://commons.wikimedia.org/wiki/File:Victoria_Falls,_Zimbabwe_01.jpg',
+    },
 ];
 
+const REQUIREMENTS = [
+    'Driver aged 25 or older',
+    'A valid driver’s licence recognised in Zimbabwe',
+    'At least 2 years of driving experience',
+    'National ID or passport',
+    'An International Driving Permit for foreign drivers, where required',
+];
 
-// ── Car SVG ────────────────────────────────────────────────────────────────
-function CarSilhouette({ dark = true }: { dark?: boolean }) {
-    const stroke = dark ? GOLD : DARK;
-    const fill = dark ? GOLD : DARK;
+const STEPS = [
+    {
+        title: 'See your price',
+        body: 'Choose a vehicle and your dates. The estimate shows the rental cost and the kilometres included.',
+    },
+    {
+        title: 'Send the request',
+        body: 'Your request reaches us on WhatsApp with the details filled in. We confirm availability and the deposit.',
+    },
+    {
+        title: 'Collect and drive',
+        body: 'Bring your licence and ID. We walk around the vehicle with you, sign the agreement and hand over the keys.',
+    },
+];
+
+function photoFor(name: string): string | null {
+    const lower = name.toLowerCase();
+
     return (
-        <svg viewBox="0 0 480 180" xmlns="http://www.w3.org/2000/svg" aria-hidden className="w-full">
-            <ellipse cx="240" cy="160" rx="220" ry="10" fill={fill} fillOpacity={dark ? 0.06 : 0.04} />
-            <path d="M 38 130 L 38 96 Q 52 58 100 48 L 158 32 Q 210 20 270 22 L 320 26 Q 370 36 400 70 L 420 95 L 440 130 Z"
-                fill={fill} fillOpacity={dark ? 0.08 : 0.06} stroke={stroke} strokeWidth="1.5" strokeOpacity={dark ? 0.5 : 0.35} />
-            <path d="M 105 48 L 140 26 Q 185 14 240 14 L 300 16 Q 348 20 372 40 L 395 60"
-                fill="none" stroke={stroke} strokeWidth="1" strokeOpacity={dark ? 0.35 : 0.25} />
-            <path d="M 238 16 L 232 48" stroke={stroke} strokeWidth="0.8" strokeOpacity="0.2" />
-            <path d="M 175 24 L 168 92" stroke={stroke} strokeWidth="0.8" strokeOpacity="0.15" />
-            <path d="M 76 130 Q 76 96 110 96 Q 144 96 144 130" fill={fill} fillOpacity="0.06" stroke={stroke} strokeWidth="1" strokeOpacity="0.3" />
-            <circle cx="110" cy="132" r="26" fill={fill} fillOpacity={dark ? 0.07 : 0.05} stroke={stroke} strokeWidth="1.5" strokeOpacity="0.4" />
-            <circle cx="110" cy="132" r="14" fill={fill} fillOpacity="0.05" stroke={stroke} strokeWidth="1" strokeOpacity="0.25" />
-            <circle cx="110" cy="132" r="4" fill={fill} fillOpacity="0.3" />
-            <path d="M 348 130 Q 348 96 382 96 Q 416 96 416 130" fill={fill} fillOpacity="0.06" stroke={stroke} strokeWidth="1" strokeOpacity="0.3" />
-            <circle cx="382" cy="132" r="26" fill={fill} fillOpacity={dark ? 0.07 : 0.05} stroke={stroke} strokeWidth="1.5" strokeOpacity="0.4" />
-            <circle cx="382" cy="132" r="14" fill={fill} fillOpacity="0.05" stroke={stroke} strokeWidth="1" strokeOpacity="0.25" />
-            <circle cx="382" cy="132" r="4" fill={fill} fillOpacity="0.3" />
-            <rect x="420" y="98" width="16" height="8" rx="2" fill={fill} fillOpacity="0.5" />
-            <path d="M 436 102 L 460 95" stroke={stroke} strokeWidth="1" strokeOpacity="0.3" />
-            <rect x="38" y="98" width="14" height="8" rx="2" fill={fill} fillOpacity="0.3" />
-        </svg>
+        FLEET_PHOTOS.find(([keyword]) => lower.includes(keyword))?.[1] ?? null
     );
 }
 
-// ── Scroll-aware nav ───────────────────────────────────────────────────────
-function useScrolled(threshold = 60) {
+function capitalise(value: string | null): string | null {
+    return value ? value.charAt(0).toUpperCase() + value.slice(1) : null;
+}
+
+function formatMoney(amount: number, currency: string): string {
+    return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency,
+        maximumFractionDigits: 0,
+    }).format(amount);
+}
+
+function formatDate(value: string): string {
+    return new Date(`${value}T00:00:00`).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
+}
+
+function rentalDays(pickup: string, dropOff: string): number | null {
+    if (!pickup || !dropOff) {
+        return null;
+    }
+
+    const difference =
+        new Date(`${dropOff}T00:00:00`).getTime() -
+        new Date(`${pickup}T00:00:00`).getTime();
+
+    if (Number.isNaN(difference) || difference < 0) {
+        return null;
+    }
+
+    return Math.max(1, Math.round(difference / 86_400_000));
+}
+
+function whatsappLink(message: string): string {
+    return `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(message)}`;
+}
+
+function delay(ms: number): CSSProperties {
+    return { '--lx-delay': `${ms}ms` } as CSSProperties;
+}
+
+function useScrolled(threshold = 40): boolean {
     const [scrolled, setScrolled] = useState(false);
+
     useEffect(() => {
-        const fn = () => setScrolled(window.scrollY > threshold);
-        window.addEventListener('scroll', fn, { passive: true });
-        return () => window.removeEventListener('scroll', fn);
+        const onScroll = () => setScrolled(window.scrollY > threshold);
+
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+
+        return () => window.removeEventListener('scroll', onScroll);
     }, [threshold]);
+
     return scrolled;
 }
 
-// ── Page ───────────────────────────────────────────────────────────────────
-export default function Welcome() {
+/**
+ * Counts from the previous value to the new one whenever the target changes.
+ */
+function useCountUp(target: number, duration = 900): number {
+    const [value, setValue] = useState(target);
+    const previous = useRef(target);
+
+    useEffect(() => {
+        const from = previous.current;
+        previous.current = target;
+
+        if (
+            from === target ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+            setValue(target);
+
+            return;
+        }
+
+        const start = performance.now();
+        let frame = requestAnimationFrame(function tick(now: number) {
+            const progress = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - progress, 3);
+
+            setValue(Math.round(from + (target - from) * eased));
+
+            if (progress < 1) {
+                frame = requestAnimationFrame(tick);
+            }
+        });
+
+        return () => cancelAnimationFrame(frame);
+    }, [target, duration]);
+
+    return value;
+}
+
+function Reveal({
+    children,
+    className = '',
+    wait = 0,
+}: {
+    children: ReactNode;
+    className?: string;
+    wait?: number;
+}) {
+    const ref = useRef<HTMLDivElement>(null);
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+        const element = ref.current;
+
+        if (!element) {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setVisible(true);
+                    observer.disconnect();
+                }
+            },
+            { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
+        );
+
+        observer.observe(element);
+
+        return () => observer.disconnect();
+    }, []);
+
+    return (
+        <div
+            ref={ref}
+            style={delay(wait)}
+            className={`lx-reveal ${visible ? 'is-visible' : ''} ${className}`}
+        >
+            {children}
+        </div>
+    );
+}
+
+const fieldClass =
+    'h-12 w-full border-0 border-b border-white/30 bg-transparent px-0 text-[17px] text-white outline-none transition-colors [color-scheme:dark] focus-visible:border-[#E3C77F]';
+
+const focusRing =
+    'outline-none focus-visible:ring-2 focus-visible:ring-[#E3C77F] focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+
+const goldButton = `lx-button inline-flex h-[52px] items-center justify-center gap-2.5 bg-[#C2943F] px-8 text-[15px] font-semibold tracking-wide text-black ${focusRing}`;
+
+export default function Welcome({ fleet }: { fleet: FleetVehicle[] }) {
     const { auth } = usePage<{ auth: { user: unknown } }>().props;
     const scrolled = useScrolled();
+    const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+
+    const [vehicleName, setVehicleName] = useState(fleet[0]?.name ?? '');
+    const [pickup, setPickup] = useState('');
+    const [dropOff, setDropOff] = useState('');
+    const [destination, setDestination] = useState(DESTINATIONS[0]);
+    const kilometres = useCountUp(destination.km);
+
+    const vehicle = fleet.find((item) => item.name === vehicleName) ?? null;
+    const days = rentalDays(pickup, dropOff);
+    const hasInvalidDates = Boolean(pickup && dropOff && days === null);
+    const total = vehicle && days ? vehicle.daily_rate * days : null;
+    const includedKm =
+        vehicle?.km_per_day_limit && days
+            ? vehicle.km_per_day_limit * days
+            : null;
+
+    const requestMessage =
+        vehicle && days && total !== null
+            ? `Hello Laxora, I would like to hire a ${vehicle.name} from ${formatDate(pickup)} to ${formatDate(dropOff)} (${days} ${days === 1 ? 'day' : 'days'}). The website estimate is ${formatMoney(total, vehicle.currency)}. Is it available?`
+            : 'Hello Laxora, I would like to hire a vehicle. Please send me availability and rates.';
+
+    const choose = (name: string) => {
+        setVehicleName(name);
+        document
+            .getElementById('estimate')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
 
     return (
         <>
-            <Head title="Laxora Car Rental — Premium Car Hire Zimbabwe">
-                <meta name="description" content="Laxora Car Rental offers premium SUVs, minibuses, and coaches for hire in Zimbabwe. Where every ride feels first class." />
+            <Head title="Laxora Car Rental | Luxury car, 4×4 and coach hire in Harare">
+                <meta
+                    name="description"
+                    content="Laxora Car Rental in Harare. Hire a Toyota Fortuner, Hilux, Coaster or an economical hybrid, prepared to a first-class standard. See your price and reserve on WhatsApp."
+                />
+                <link
+                    href="https://fonts.bunny.net/css?family=bodoni-moda:400,400i,500,600"
+                    rel="stylesheet"
+                />
             </Head>
 
-            <div className="min-h-screen">
-
-                {/* ══ NAV ══════════════════════════════════════════════════ */}
+            <div className="min-h-screen bg-black text-white antialiased">
                 <header
-                    className="fixed top-0 z-50 w-full transition-all duration-300"
-                    style={{
-                        background: scrolled ? 'rgba(255,255,255,0.97)' : 'transparent',
-                        backdropFilter: scrolled ? 'blur(12px)' : 'none',
-                        borderBottom: scrolled ? '1px solid #e5e7eb' : '1px solid transparent',
-                        boxShadow: scrolled ? '0 1px 12px rgba(0,0,0,0.08)' : 'none',
-                    }}
+                    className={`fixed inset-x-0 top-0 z-50 bg-black transition-[border-color] duration-500 ${scrolled ? 'border-b border-[#C2943F]/35' : 'border-b border-transparent'}`}
                 >
-                    <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-                        <a href="#">
-                            <div className={`inline-block rounded-lg px-3 py-1.5 transition-colors ${scrolled ? 'bg-white' : 'bg-white/90'}`}>
-                                <img src="/logo.jpg" alt="Laxora Car Rental" className="h-9 w-auto object-contain" />
-                            </div>
+                    <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-6 px-5 sm:px-10">
+                        <a
+                            href="#top"
+                            aria-label="Laxora Car Rental, back to top"
+                            className={`shrink-0 ${focusRing}`}
+                        >
+                            <img
+                                src="/logo.jpg"
+                                alt="Laxora Car Rental"
+                                className="h-16 w-auto mix-blend-screen [filter:invert(1)_hue-rotate(180deg)]"
+                            />
                         </a>
 
-                        <nav className="hidden items-center gap-7 md:flex">
+                        <nav
+                            aria-label="Main"
+                            className="hidden items-center gap-10 text-[15px] md:flex"
+                        >
                             {[
-                                ['#fleet', 'Our Fleet'],
-                                ['#why-us', 'Why Laxora'],
-                                ['#how-it-works', 'How It Works'],
-                                ['#about', 'About'],
+                                ['#fleet', 'The fleet'],
+                                ['#routes', 'Journeys'],
+                                ['#hire', 'How hire works'],
                                 ['#contact', 'Contact'],
                             ].map(([href, label]) => (
                                 <a
-                                    key={href} href={href}
-                                    className="text-sm font-medium transition-colors"
-                                    style={{ color: scrolled ? '#374151' : 'rgba(255,255,255,0.75)' }}
-                                    onMouseEnter={e => (e.currentTarget.style.color = GOLD)}
-                                    onMouseLeave={e => (e.currentTarget.style.color = scrolled ? '#374151' : 'rgba(255,255,255,0.75)')}
+                                    key={href}
+                                    href={href}
+                                    className={`group relative py-2 text-white/80 transition-colors hover:text-white ${focusRing}`}
                                 >
                                     {label}
+                                    <span className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-[#C2943F] transition-transform duration-500 group-hover:scale-x-100" />
                                 </a>
                             ))}
                         </nav>
 
-                        <Link
-                            href={auth.user ? dashboard() : login()}
-                            className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold text-black transition-all hover:opacity-90 hover:shadow-lg"
-                            style={{ background: `linear-gradient(135deg, ${GOLD}, ${GOLD_LIGHT})` }}
-                        >
-                            {auth.user ? 'Dashboard' : 'Book Now'} <ChevronRight className="h-3.5 w-3.5" />
-                        </Link>
+                        <div className="flex items-center gap-6">
+                            <a
+                                href={CONTACT.phoneHref}
+                                className={`hidden items-center gap-2 text-[15px] text-white/90 hover:text-[#E3C77F] lg:flex ${focusRing}`}
+                            >
+                                <Phone className="h-4 w-4" aria-hidden />
+                                {CONTACT.phoneDisplay}
+                            </a>
+                            <a
+                                href="#estimate"
+                                className={`border border-[#C2943F] px-5 py-2.5 text-[15px] font-medium text-[#E3C77F] transition-colors duration-300 hover:bg-[#C2943F] hover:text-black ${focusRing}`}
+                            >
+                                Reserve
+                            </a>
+                        </div>
                     </div>
                 </header>
 
-                {/* ══ HERO — dark, big shout ═══════════════════════════════ */}
-                <section className="relative flex min-h-screen flex-col justify-between overflow-hidden pt-16"
-                    style={{ background: 'linear-gradient(160deg, #0a0a0a 0%, #120d00 50%, #0a0a0a 100%)' }}>
-
-                    <style>{`
-                        @keyframes heroFadeUp {
-                            from { opacity: 0; transform: translateY(24px); }
-                            to   { opacity: 1; transform: translateY(0); }
-                        }
-                        .h-badge  { animation: heroFadeUp .7s cubic-bezier(.16,1,.3,1) .1s both; }
-                        .h-setup  { animation: heroFadeUp .7s cubic-bezier(.16,1,.3,1) .25s both; }
-                        .h-shout  { animation: heroFadeUp .8s cubic-bezier(.16,1,.3,1) .35s both; }
-                        .h-sub    { animation: heroFadeUp .7s cubic-bezier(.16,1,.3,1) .55s both; }
-                        .h-ctas   { animation: heroFadeUp .7s cubic-bezier(.16,1,.3,1) .65s both; }
-                        .h-car    { animation: heroFadeUp 1s  cubic-bezier(.16,1,.3,1) .75s both; }
-                        .h-stats  { animation: heroFadeUp .7s cubic-bezier(.16,1,.3,1) .9s  both; }
-                    `}</style>
-
-                    {/* Subtle grid */}
-                    <div className="absolute inset-0 opacity-[0.03]"
-                        style={{ backgroundImage: `linear-gradient(rgba(194,148,63,1) 1px, transparent 1px), linear-gradient(90deg, rgba(194,148,63,1) 1px, transparent 1px)`, backgroundSize: '56px 56px' }} />
-
-                    {/* Gold radial glow — centred low */}
-                    <div className="absolute bottom-0 left-1/2 h-[60vh] w-[70vw] -translate-x-1/2 rounded-full blur-3xl"
-                        style={{ background: 'radial-gradient(ellipse, rgba(194,148,63,0.14) 0%, transparent 70%)' }} />
-
-                    {/* LAXORA watermark */}
-                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center select-none overflow-hidden">
-                        <span className="font-black uppercase leading-none"
-                            style={{ fontSize: 'clamp(100px, 24vw, 380px)', color: 'rgba(255,255,255,0.018)', letterSpacing: '-0.04em' }}>
-                            LAXORA
-                        </span>
-                    </div>
-
-                    {/* Main content */}
-                    <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center px-6 py-20 text-center">
-
-                        {/* Badge */}
-                        <div className="h-badge mx-auto mb-10 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-[10px] font-bold uppercase tracking-[3px]"
-                            style={{ borderColor: 'rgba(194,148,63,0.35)', background: 'rgba(194,148,63,0.07)', color: GOLD_LIGHT }}>
-                            <span className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: GOLD }} />
-                            Premium Car Rental · Harare · Zimbabwe
+                <main id="top">
+                    {/* Hero */}
+                    <section className="relative isolate overflow-hidden">
+                        <div className="absolute inset-0 -z-10 bg-[#0D0D0D]">
+                            <img
+                                src="/images/home/hero.jpg"
+                                alt=""
+                                className="lx-kenburns h-full w-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/50" />
+                            <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-transparent to-transparent" />
                         </div>
 
-                        {/* "where every ride feels" — setup */}
-                        <p className="h-setup font-semibold uppercase tracking-[6px] text-white/35"
-                            style={{ fontSize: 'clamp(11px, 1.6vw, 20px)', letterSpacing: '0.3em' }}>
-                            where every ride feels
-                        </p>
-
-                        {/* FIRST CLASS. — the shout */}
-                        <h1 className="h-shout font-black uppercase leading-[0.9] tracking-tight"
-                            style={{
-                                fontSize: 'clamp(72px, 14vw, 210px)',
-                                background: `linear-gradient(135deg, ${GOLD} 0%, ${GOLD_LIGHT} 40%, #e8c47a 60%, ${GOLD} 100%)`,
-                                WebkitBackgroundClip: 'text',
-                                WebkitTextFillColor: 'transparent',
-                                backgroundClip: 'text',
-                                letterSpacing: '-0.03em',
-                            }}>
-                            First Class.
-                        </h1>
-
-                        {/* Horizontal rule with glow */}
-                        <div className="h-sub mx-auto my-8 flex items-center gap-4" style={{ width: 'min(480px, 80vw)' }}>
-                            <div className="h-px flex-1" style={{ background: `linear-gradient(90deg, transparent, rgba(194,148,63,0.4))` }} />
-                            <div className="h-1.5 w-1.5 rounded-full" style={{ background: GOLD }} />
-                            <div className="h-px flex-1" style={{ background: `linear-gradient(90deg, rgba(194,148,63,0.4), transparent)` }} />
-                        </div>
-
-                        {/* Sub-copy */}
-                        <p className="h-sub mx-auto max-w-sm text-sm leading-relaxed text-white/40">
-                            Premium vehicles, impeccable service, and unforgettable journeys — across Zimbabwe and beyond.
-                        </p>
-
-                        {/* CTAs */}
-                        <div className="h-ctas mt-10 flex flex-wrap items-center justify-center gap-4">
-                            <a href="#fleet"
-                                className="inline-flex items-center gap-2.5 rounded-xl px-8 py-4 text-sm font-bold text-black transition-all hover:scale-[1.02] hover:shadow-2xl"
-                                style={{ background: `linear-gradient(135deg, ${GOLD}, ${GOLD_LIGHT})`, boxShadow: `0 8px 40px rgba(194,148,63,0.28)` }}>
-                                View Our Fleet <ArrowRight className="h-4 w-4" />
-                            </a>
-                            <a href="#contact"
-                                className="inline-flex items-center gap-2.5 rounded-xl border px-8 py-4 text-sm font-bold text-white transition-all hover:scale-[1.02]"
-                                style={{ borderColor: 'rgba(194,148,63,0.4)', background: 'rgba(194,148,63,0.06)' }}>
-                                Book a Vehicle <Phone className="h-4 w-4" />
-                            </a>
-                        </div>
-                    </div>
-
-                    {/* Car — bottom of hero, large */}
-                    <div className="h-car relative z-10 mx-auto w-full max-w-5xl px-4 pb-10">
-                        <CarSilhouette dark />
-                    </div>
-
-                    {/* Stats strip */}
-                    <div className="h-stats relative z-10 border-t" style={{ borderColor: 'rgba(194,148,63,0.1)', background: 'rgba(0,0,0,0.4)' }}>
-                        <div className="mx-auto grid max-w-3xl grid-cols-4 divide-x"
-                            style={{ divideColor: 'rgba(194,148,63,0.1)' }}>
-                            {[
-                                { value: '8+', label: 'Vehicles' },
-                                { value: '4×4', label: 'Off-Road' },
-                                { value: '70 seats', label: 'Coach' },
-                                { value: '24/7', label: 'Support' },
-                            ].map(s => (
-                                <div key={s.label} className="py-4 text-center"
-                                    style={{ borderColor: 'rgba(194,148,63,0.1)' }}>
-                                    <p className="text-base font-extrabold sm:text-lg" style={{ color: GOLD }}>{s.value}</p>
-                                    <p className="text-[9px] font-semibold uppercase tracking-widest text-white/30">{s.label}</p>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </section>
-
-                {/* ══ FLEET — light ════════════════════════════════════════ */}
-                <section id="fleet" className="bg-white py-28">
-                    <div className="mx-auto max-w-7xl px-6">
-                        <div className="mb-14 text-center">
-                            <span className="text-xs font-bold uppercase tracking-[3px]" style={{ color: GOLD }}>Our Fleet</span>
-                            <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-                                Drive the best.
-                            </h2>
-                            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-gray-500">
-                                From rugged 4×4s to executive coaches — our premium fleet is maintained to the highest standards and ready when you are.
+                        <div className="mx-auto flex min-h-[780px] max-w-7xl flex-col justify-end px-5 pt-40 pb-14 sm:px-10 lg:min-h-[min(100svh,940px)]">
+                            <p
+                                className={`${SERIF} lx-fade-up text-xl text-[#E3C77F] italic`}
+                                style={delay(100)}
+                            >
+                                Laxora Car Rental, Harare
                             </p>
-                        </div>
+                            <h1
+                                className={`${SERIF} mt-5 max-w-5xl text-[52px] leading-[1.02] font-normal tracking-[-0.015em] sm:text-[84px] lg:text-[104px]`}
+                            >
+                                <span className="lx-line">
+                                    <span style={delay(250)}>
+                                        Where every ride
+                                    </span>
+                                </span>
+                                <span className="lx-line">
+                                    <span style={delay(420)}>
+                                        feels{' '}
+                                        <em className="lx-gold-text pr-2">
+                                            first class.
+                                        </em>
+                                    </span>
+                                </span>
+                            </h1>
+                            <span
+                                aria-hidden
+                                className="lx-draw mt-9 block h-px w-40 bg-[#C2943F]"
+                                style={delay(900)}
+                            />
+                            <p
+                                className="lx-fade-up mt-8 max-w-xl text-lg leading-relaxed text-white/80"
+                                style={delay(1000)}
+                            >
+                                SUVs, double cabs and coaches, serviced, valeted
+                                and waiting for you in Harare. Choose your dates
+                                and see your price below.
+                            </p>
 
-                        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                            {fleet.map(v => (
-                                <div key={v.name + v.variant}
-                                    className="group relative overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
-                                    style={{ borderTopColor: v.popular ? GOLD : undefined, borderTopWidth: v.popular ? 3 : undefined }}>
-
-                                    {v.popular && (
-                                        <span className="absolute right-4 top-4 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-black"
-                                            style={{ background: GOLD }}>Popular</span>
-                                    )}
-
-                                    {/* Car image area — light-themed */}
-                                    <div className="flex items-center justify-center bg-gray-50 px-6 pt-8 pb-2">
-                                        <CarSilhouette dark={false} />
-                                    </div>
-
-                                    <div className="p-6 pt-4">
-                                        <span className="text-[10px] font-bold uppercase tracking-[2px]" style={{ color: GOLD }}>{v.category}</span>
-                                        <h3 className="mt-1 text-xl font-extrabold text-gray-900">{v.name}</h3>
-                                        <p className="text-sm text-gray-400">{v.variant}</p>
-
-                                        <div className="mt-3 flex items-center gap-1 text-xs text-gray-400">
-                                            <Users className="h-3.5 w-3.5" style={{ color: GOLD }} />
-                                            <span>{v.seats} seats</span>
-                                        </div>
-
-                                        <div className="mt-3 flex flex-wrap gap-1.5">
-                                            {v.tags.map(t => (
-                                                <span key={t} className="rounded-md px-2 py-0.5 text-[10px] font-semibold"
-                                                    style={{ background: 'rgba(194,148,63,0.08)', color: GOLD, border: '1px solid rgba(194,148,63,0.2)' }}>
-                                                    {t}
-                                                </span>
+                            {/* Price estimate */}
+                            <form
+                                id="estimate"
+                                aria-label="Price estimate"
+                                onSubmit={(event) => event.preventDefault()}
+                                className="lx-fade-up mt-14 scroll-mt-32 border border-[#C2943F]/40 bg-black/65 p-6 backdrop-blur-md sm:p-8"
+                                style={delay(1200)}
+                            >
+                                <div className="grid gap-7 lg:grid-cols-[1.4fr_1fr_1fr]">
+                                    <label className="block">
+                                        <span className="block text-sm text-[#E3C77F]">
+                                            Vehicle
+                                        </span>
+                                        <select
+                                            value={vehicleName}
+                                            onChange={(event) =>
+                                                setVehicleName(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className={fieldClass}
+                                        >
+                                            {fleet.length === 0 && (
+                                                <option
+                                                    value=""
+                                                    className="bg-[#111] text-white"
+                                                >
+                                                    Ask us what is available
+                                                </option>
+                                            )}
+                                            {fleet.map((item) => (
+                                                <option
+                                                    key={item.name}
+                                                    value={item.name}
+                                                    className="bg-[#111] text-white"
+                                                >
+                                                    {item.name}
+                                                    {item.seats
+                                                        ? `, ${item.seats} seats`
+                                                        : ''}
+                                                </option>
                                             ))}
-                                        </div>
+                                        </select>
+                                    </label>
 
-                                        <a href="#contact"
-                                            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold transition-all duration-200"
-                                            style={{ borderColor: GOLD, color: GOLD }}
-                                            onMouseEnter={e => { e.currentTarget.style.background = GOLD; e.currentTarget.style.color = '#000'; }}
-                                            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = GOLD; }}>
-                                            Enquire <ArrowRight className="h-3.5 w-3.5" />
-                                        </a>
-                                    </div>
+                                    <label className="block">
+                                        <span className="block text-sm text-[#E3C77F]">
+                                            Pick-up date
+                                        </span>
+                                        <input
+                                            type="date"
+                                            min={today}
+                                            value={pickup}
+                                            onChange={(event) =>
+                                                setPickup(event.target.value)
+                                            }
+                                            className={fieldClass}
+                                        />
+                                    </label>
+
+                                    <label className="block">
+                                        <span className="block text-sm text-[#E3C77F]">
+                                            Return date
+                                        </span>
+                                        <input
+                                            type="date"
+                                            min={pickup || today}
+                                            value={dropOff}
+                                            onChange={(event) =>
+                                                setDropOff(event.target.value)
+                                            }
+                                            aria-invalid={hasInvalidDates}
+                                            className={fieldClass}
+                                        />
+                                    </label>
                                 </div>
-                            ))}
-                        </div>
-                    </div>
-                </section>
 
-                {/* ══ WHY LAXORA — dark ════════════════════════════════════ */}
-                <section id="why-us" className="py-28" style={{ background: DARK }}>
-                    <div className="mx-auto max-w-7xl px-6">
-                        <div className="mb-14 text-center">
-                            <span className="text-xs font-bold uppercase tracking-[3px]" style={{ color: GOLD }}>Why Laxora</span>
-                            <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">The Laxora difference.</h2>
-                        </div>
-
-                        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                            {benefits.map(({ icon: Icon, title, body }) => (
-                                <div key={title}
-                                    className="group rounded-2xl p-7 transition-all duration-300 hover:-translate-y-1"
-                                    style={{ background: '#111', border: '1px solid rgba(255,255,255,0.06)' }}
-                                    onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(194,148,63,0.35)')}
-                                    onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)')}>
-                                    <div className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl"
-                                        style={{ background: 'rgba(194,148,63,0.1)', border: '1px solid rgba(194,148,63,0.2)' }}>
-                                        <Icon className="h-5 w-5" style={{ color: GOLD }} />
+                                <div className="mt-7 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                                    <div
+                                        aria-live="polite"
+                                        className="min-h-[58px]"
+                                    >
+                                        {hasInvalidDates ? (
+                                            <p className="text-[15px] text-[#FFB4A8]">
+                                                The return date is before the
+                                                pick-up date. Choose a later
+                                                return date.
+                                            </p>
+                                        ) : vehicle &&
+                                          total !== null &&
+                                          days ? (
+                                            <>
+                                                <p
+                                                    key={total}
+                                                    className={`${SERIF} lx-fade-up text-4xl leading-none tabular-nums`}
+                                                >
+                                                    {formatMoney(
+                                                        total,
+                                                        vehicle.currency,
+                                                    )}
+                                                    <span className="ml-3 font-sans text-[15px] text-white/65">
+                                                        for {days}{' '}
+                                                        {days === 1
+                                                            ? 'day'
+                                                            : 'days'}
+                                                    </span>
+                                                </p>
+                                                <p className="mt-2 text-sm text-white/65">
+                                                    {formatMoney(
+                                                        vehicle.daily_rate,
+                                                        vehicle.currency,
+                                                    )}{' '}
+                                                    a day
+                                                    {includedKm
+                                                        ? `, ${includedKm.toLocaleString('en-US')} km included`
+                                                        : ''}
+                                                    . A refundable deposit is
+                                                    added at booking.
+                                                </p>
+                                            </>
+                                        ) : vehicle ? (
+                                            <>
+                                                <p
+                                                    key={vehicle.name}
+                                                    className={`${SERIF} lx-fade-up text-4xl leading-none tabular-nums`}
+                                                >
+                                                    {formatMoney(
+                                                        vehicle.daily_rate,
+                                                        vehicle.currency,
+                                                    )}
+                                                    <span className="ml-3 font-sans text-[15px] text-white/65">
+                                                        a day
+                                                    </span>
+                                                </p>
+                                                <p className="mt-2 text-sm text-white/65">
+                                                    Add your dates to see the
+                                                    total for the trip.
+                                                </p>
+                                            </>
+                                        ) : (
+                                            <p className="text-[15px] text-white/70">
+                                                Message us and we will send
+                                                rates for your dates.
+                                            </p>
+                                        )}
                                     </div>
-                                    <h3 className="text-base font-bold text-white">{title}</h3>
-                                    <p className="mt-3 text-sm leading-relaxed text-white/40">{body}</p>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </section>
 
-                {/* ══ HOW IT WORKS — light ═════════════════════════════════ */}
-                <section id="how-it-works" className="bg-stone-50 py-28">
-                    <div className="mx-auto max-w-5xl px-6">
-                        <div className="mb-14 text-center">
-                            <span className="text-xs font-bold uppercase tracking-[3px]" style={{ color: GOLD }}>How It Works</span>
-                            <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-                                Three steps to the road.
-                            </h2>
-                        </div>
-
-                        <div className="grid gap-8 sm:grid-cols-3">
-                            {steps.map(({ num, title, body }) => (
-                                <div key={num} className="text-center">
-                                    <div className="relative mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-2xl"
-                                        style={{ background: 'linear-gradient(135deg, rgba(194,148,63,0.12), rgba(194,148,63,0.04))', border: `1px solid rgba(194,148,63,0.3)` }}>
-                                        <span className="text-3xl font-black" style={{ color: GOLD }}>{num}</span>
-                                    </div>
-                                    <h3 className="text-lg font-bold text-gray-900">{title}</h3>
-                                    <p className="mt-3 text-sm leading-relaxed text-gray-500">{body}</p>
-                                </div>
-                            ))}
-                        </div>
-
-                        {/* Connector line (decorative) */}
-                        <div className="relative mt-4 hidden sm:block">
-                            <div className="mx-auto mt-2 h-px max-w-sm" style={{ background: `linear-gradient(90deg, transparent, ${GOLD}40, transparent)` }} />
-                        </div>
-                    </div>
-                </section>
-
-                {/* ══ ABOUT — dark ═════════════════════════════════════════ */}
-                <section id="about" className="py-28" style={{ background: '#080808' }}>
-                    <div className="mx-auto max-w-7xl px-6">
-                        <div className="mx-auto mb-14 max-w-3xl text-center">
-                            <span className="text-xs font-bold uppercase tracking-[3px]" style={{ color: GOLD }}>About Us</span>
-                            <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-                                Redefining mobility<br />
-                                <span style={{ color: GOLD }}>in Zimbabwe.</span>
-                            </h2>
-                            <p className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-white/50">
-                                At LAXORA, we redefine mobility through elegance, precision and refined travel experiences.
-                                We provide premium car rental solutions that blend luxury, comfort and reliability — ensuring
-                                every journey is seamless, sophisticated and memorable. Committed to exceptional service and
-                                uncompromising standards, we deliver a travel experience distinguished by comfort, prestige
-                                and confidence.
-                            </p>
-                        </div>
-
-                        <div className="grid gap-6 sm:grid-cols-2">
-                            {[
-                                { label: 'Vision', text: 'To become the world\'s leading mobility brand, delivering luxury and first-class travel experiences defined by excellence, precision, trust and innovation — where every journey reflects comfort, reliability, elevated service standards and exceptional customer satisfaction.' },
-                                { label: 'Mission', text: 'To provide premium, dependable mobility through operational excellence and continuous improvement guided by customer needs — delivering safe, seamless and consistently superior travel experiences that embody the Laxora standard.' },
-                            ].map(({ label, text }) => (
-                                <div key={label} className="relative overflow-hidden rounded-3xl p-10"
-                                    style={{ background: 'linear-gradient(135deg, #110d02, #0a0a0a)', border: '1px solid rgba(194,148,63,0.15)' }}>
-                                    <div className="absolute -top-10 -right-10 h-48 w-48 rounded-full blur-3xl" style={{ background: 'rgba(194,148,63,0.08)' }} />
-                                    <div className="relative">
-                                        <p className="text-[10px] font-bold uppercase tracking-[3px] text-white/30">Our</p>
-                                        <h3 className="mt-1 text-5xl font-black" style={{ color: GOLD }}>{label}</h3>
-                                        <p className="mt-5 text-sm leading-relaxed text-white/60">{text}</p>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </section>
-
-                {/* ══ CONTACT — light ══════════════════════════════════════ */}
-                <section id="contact" className="bg-white py-28">
-                    <div className="mx-auto max-w-4xl px-6">
-                        {/* Header */}
-                        <div className="mb-12 text-center">
-                            <span className="text-xs font-bold uppercase tracking-[3px]" style={{ color: GOLD }}>Get In Touch</span>
-                            <h2 className="mt-3 text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-                                Ready to hit the road?
-                            </h2>
-                            <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-gray-500">
-                                Contact us to check availability, discuss your requirements, and get a quote.
-                                We'll have your vehicle ready and waiting.
-                            </p>
-                        </div>
-
-                        {/* Contact card */}
-                        <div className="overflow-hidden rounded-3xl border border-gray-100 shadow-xl">
-                            {/* Gold top bar */}
-                            <div className="h-1.5 w-full" style={{ background: `linear-gradient(90deg, ${GOLD}, ${GOLD_LIGHT})` }} />
-
-                            <div className="grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                                {[
-                                    { icon: Phone, label: 'Call Us', value: '+263 77 000 0000', href: 'tel:+26377000000', cta: 'Call Now' },
-                                    { icon: Mail, label: 'Email Us', value: 'hello@laxora.co.zw', href: 'mailto:hello@laxora.co.zw', cta: 'Send Email' },
-                                    { icon: MapPin, label: 'Find Us', value: 'Harare, Zimbabwe', href: '#', cta: 'Get Directions' },
-                                ].map(({ icon: Icon, label, value, href, cta }) => (
-                                    <div key={label} className="flex flex-col items-center p-8 text-center">
-                                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl"
-                                            style={{ background: 'rgba(194,148,63,0.08)', border: '1px solid rgba(194,148,63,0.2)' }}>
-                                            <Icon className="h-5 w-5" style={{ color: GOLD }} />
-                                        </div>
-                                        <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">{label}</p>
-                                        <p className="mt-1 font-bold text-gray-900">{value}</p>
-                                        <a href={href}
-                                            className="mt-4 rounded-lg px-5 py-2 text-sm font-bold transition-all hover:opacity-90"
-                                            style={{ background: GOLD, color: '#000' }}>
-                                            {cta}
-                                        </a>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* WhatsApp CTA */}
-                            <div className="border-t bg-gray-50 px-8 py-5 text-center">
-                                <p className="text-sm text-gray-500">
-                                    Prefer WhatsApp?{' '}
-                                    <a href="https://wa.me/26377000000" target="_blank" rel="noopener noreferrer"
-                                        className="font-bold" style={{ color: GOLD }}>
-                                        Message us directly →
+                                    <a
+                                        href={whatsappLink(requestMessage)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={`${goldButton} shrink-0`}
+                                    >
+                                        <MessageCircle
+                                            className="h-[18px] w-[18px]"
+                                            aria-hidden
+                                        />
+                                        Reserve on WhatsApp
                                     </a>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+
+                    {/* Fleet */}
+                    <section
+                        id="fleet"
+                        className="scroll-mt-20 bg-[#F6F1E6] text-[#14110B]"
+                    >
+                        <div className="mx-auto max-w-7xl px-5 py-28 sm:px-10">
+                            <Reveal className="max-w-2xl">
+                                <h2
+                                    className={`${SERIF} text-5xl leading-[1.05] tracking-[-0.01em] sm:text-7xl`}
+                                >
+                                    The fleet
+                                </h2>
+                                <p className="mt-6 text-lg leading-relaxed text-[#5B5346]">
+                                    Every vehicle is serviced on schedule,
+                                    licensed, insured and valeted before each
+                                    hire. Rates include{' '}
+                                    {fleet[0]?.km_per_day_limit ?? 200} km a
+                                    day.
                                 </p>
-                            </div>
-                        </div>
+                            </Reveal>
 
-                        {/* Guarantee badges */}
-                        <div className="mt-10 flex flex-wrap items-center justify-center gap-6">
-                            {['Insured Fleet', 'Professional Service', 'Flexible Bookings'].map(t => (
-                                <div key={t} className="flex items-center gap-2 text-sm text-gray-500">
-                                    <CheckCircle className="h-4 w-4" style={{ color: GOLD }} />
-                                    {t}
+                            {fleet.length === 0 ? (
+                                <p className="mt-12 border border-[#D8CDB6] p-8 text-lg text-[#3A3327]">
+                                    Our fleet list is being updated. Call{' '}
+                                    <a
+                                        href={CONTACT.phoneHref}
+                                        className="font-semibold underline"
+                                    >
+                                        {CONTACT.phoneDisplay}
+                                    </a>{' '}
+                                    for what is available today.
+                                </p>
+                            ) : (
+                                <ul className="mt-16 grid gap-x-10 gap-y-20 md:grid-cols-2">
+                                    {fleet.map((item, index) => {
+                                        const photo = photoFor(item.name);
+                                        const specs = [
+                                            item.category,
+                                            item.seats
+                                                ? `${item.seats} seats`
+                                                : null,
+                                            capitalise(item.transmission),
+                                            capitalise(item.fuel_type),
+                                        ].filter(Boolean);
+
+                                        return (
+                                            <li key={item.name}>
+                                                <Reveal
+                                                    wait={(index % 2) * 140}
+                                                    className="group"
+                                                >
+                                                    <div className="relative aspect-[16/10] overflow-hidden bg-[#E4DCCB]">
+                                                        {photo ? (
+                                                            <img
+                                                                src={photo}
+                                                                alt={item.name}
+                                                                loading="lazy"
+                                                                className="h-full w-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-[1.06]"
+                                                            />
+                                                        ) : (
+                                                            <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#1A1508] to-black px-8 text-center">
+                                                                <span
+                                                                    className={`${SERIF} lx-gold-text text-5xl italic`}
+                                                                >
+                                                                    {item.name}
+                                                                </span>
+                                                                <span className="mt-4 text-[15px] text-white/60">
+                                                                    Photographs
+                                                                    sent on
+                                                                    request
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <div className="mt-7 flex items-end justify-between gap-6 border-b border-[#14110B]/15 pb-6">
+                                                        <div>
+                                                            <h3
+                                                                className={`${SERIF} text-4xl leading-tight`}
+                                                            >
+                                                                {item.name}
+                                                            </h3>
+                                                            <p className="mt-2 text-[15px] text-[#5B5346]">
+                                                                {specs.join(
+                                                                    ', ',
+                                                                )}
+                                                            </p>
+                                                        </div>
+                                                        <p className="shrink-0 text-right">
+                                                            <span
+                                                                className={`${SERIF} block text-4xl leading-tight tabular-nums`}
+                                                            >
+                                                                {formatMoney(
+                                                                    item.daily_rate,
+                                                                    item.currency,
+                                                                )}
+                                                            </span>
+                                                            <span className="text-sm text-[#5B5346]">
+                                                                a day
+                                                            </span>
+                                                        </p>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            choose(item.name)
+                                                        }
+                                                        className="relative mt-5 pb-1 text-[15px] font-semibold text-[#7A5718] outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-[0.35] after:bg-[#C2943F] after:transition-transform after:duration-500 hover:after:scale-x-100 focus-visible:ring-2 focus-visible:ring-[#7A5718] focus-visible:ring-offset-4 focus-visible:ring-offset-[#F6F1E6]"
+                                                    >
+                                                        Price this vehicle for
+                                                        my dates
+                                                    </button>
+                                                </Reveal>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            )}
+                        </div>
+                    </section>
+
+                    {/* Journeys */}
+                    <section
+                        id="routes"
+                        className="scroll-mt-20 bg-[#0B2A22] text-white"
+                    >
+                        <div className="mx-auto grid max-w-7xl gap-14 px-5 py-28 sm:px-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+                            <Reveal>
+                                <h2
+                                    className={`${SERIF} text-5xl leading-[1.05] tracking-[-0.01em] sm:text-7xl`}
+                                >
+                                    Journeys from{' '}
+                                    <em className="text-[#E3C77F]">Harare</em>
+                                </h2>
+                                <p className="mt-6 max-w-md text-lg leading-relaxed text-white/70">
+                                    Road distances to the places our guests
+                                    drive to most. Choose one to see which
+                                    vehicle suits it.
+                                </p>
+
+                                <ul className="mt-12 border-t border-[#E3C77F]/25">
+                                    {DESTINATIONS.map((place) => {
+                                        const isSelected =
+                                            place.name === destination.name;
+
+                                        return (
+                                            <li
+                                                key={place.name}
+                                                className="border-b border-[#E3C77F]/25"
+                                            >
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={isSelected}
+                                                    onClick={() =>
+                                                        setDestination(place)
+                                                    }
+                                                    className={`${SERIF} group flex w-full items-baseline justify-between gap-6 py-6 text-left transition-[color,padding] duration-500 outline-none focus-visible:ring-2 focus-visible:ring-[#E3C77F] ${isSelected ? 'pl-5 text-[#E3C77F]' : 'pl-0 text-white hover:pl-5 hover:text-[#E3C77F]'}`}
+                                                >
+                                                    <span className="text-3xl sm:text-[42px]">
+                                                        {place.name}
+                                                    </span>
+                                                    <span className="text-2xl tabular-nums sm:text-3xl">
+                                                        {isSelected
+                                                            ? kilometres
+                                                            : place.km}
+                                                        <span className="ml-1.5 font-sans text-base">
+                                                            km
+                                                        </span>
+                                                    </span>
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </Reveal>
+
+                            <Reveal wait={160}>
+                                <figure>
+                                    <div className="relative aspect-[4/3] overflow-hidden bg-[#103A2F]">
+                                        <img
+                                            key={destination.photo}
+                                            src={destination.photo}
+                                            alt={destination.name}
+                                            loading="lazy"
+                                            className="lx-kenburns h-full w-full object-cover"
+                                        />
+                                        <span className="pointer-events-none absolute inset-4 border border-[#E3C77F]/40" />
+                                    </div>
+                                    <figcaption
+                                        key={destination.name}
+                                        aria-live="polite"
+                                        className="lx-fade-up mt-6 text-[17px] leading-relaxed text-white/75"
+                                    >
+                                        {destination.note}{' '}
+                                        <span className="text-white">
+                                            {destination.suits}
+                                        </span>
+                                    </figcaption>
+                                </figure>
+                            </Reveal>
+                        </div>
+                    </section>
+
+                    {/* How hire works */}
+                    <section id="hire" className="scroll-mt-20 bg-black">
+                        <div className="mx-auto grid max-w-7xl gap-16 px-5 py-28 sm:px-10 lg:grid-cols-[1.15fr_1fr]">
+                            <div>
+                                <Reveal>
+                                    <h2
+                                        className={`${SERIF} text-5xl leading-[1.05] tracking-[-0.01em] sm:text-7xl`}
+                                    >
+                                        How hire works
+                                    </h2>
+                                </Reveal>
+                                <ol className="mt-14 space-y-12">
+                                    {STEPS.map((step, index) => (
+                                        <li key={step.title}>
+                                            <Reveal
+                                                wait={index * 140}
+                                                className="flex gap-8"
+                                            >
+                                                <span
+                                                    aria-hidden
+                                                    className={`${SERIF} lx-gold-text w-12 shrink-0 text-7xl leading-none italic tabular-nums`}
+                                                >
+                                                    {index + 1}
+                                                </span>
+                                                <div>
+                                                    <h3
+                                                        className={`${SERIF} text-3xl`}
+                                                    >
+                                                        {step.title}
+                                                    </h3>
+                                                    <p className="mt-3 max-w-lg text-[17px] leading-relaxed text-white/65">
+                                                        {step.body}
+                                                    </p>
+                                                </div>
+                                            </Reveal>
+                                        </li>
+                                    ))}
+                                </ol>
+                            </div>
+
+                            <Reveal wait={200}>
+                                <div className="border border-[#C2943F]/40 bg-gradient-to-b from-[#1A1508] to-black p-9 sm:p-12">
+                                    <h3 className={`${SERIF} text-3xl`}>
+                                        What to bring
+                                    </h3>
+                                    <ul className="mt-8 space-y-5">
+                                        {REQUIREMENTS.map((requirement) => (
+                                            <li
+                                                key={requirement}
+                                                className="flex gap-4 text-[17px] leading-snug text-white/85"
+                                            >
+                                                <Check
+                                                    className="mt-0.5 h-5 w-5 shrink-0 text-[#E3C77F]"
+                                                    aria-hidden
+                                                />
+                                                {requirement}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <p className="mt-9 border-t border-[#C2943F]/25 pt-7 text-[15px] leading-relaxed text-white/60">
+                                        Rental is paid in advance with a
+                                        refundable deposit. Taking a vehicle
+                                        outside Zimbabwe needs our written
+                                        approval first.
+                                    </p>
                                 </div>
-                            ))}
+                            </Reveal>
                         </div>
-                    </div>
-                </section>
+                    </section>
 
-                {/* ══ FOOTER — dark ════════════════════════════════════════ */}
-                <footer className="py-10" style={{ background: DARK, borderTop: '1px solid rgba(194,148,63,0.1)' }}>
-                    <div className="mx-auto max-w-7xl px-6">
-                        <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
-                            <div className="inline-block rounded-lg bg-white/90 px-3 py-1.5">
-                                <img src="/logo.jpg" alt="Laxora Car Rental" className="h-8 w-auto object-contain" />
+                    {/* Contact */}
+                    <section
+                        id="contact"
+                        className="scroll-mt-20 bg-[#F6F1E6] text-[#14110B]"
+                    >
+                        <div className="mx-auto grid max-w-7xl gap-14 px-5 py-28 sm:px-10 lg:grid-cols-2 lg:items-center">
+                            <Reveal>
+                                <h2
+                                    className={`${SERIF} text-5xl leading-[1.05] tracking-[-0.01em] sm:text-7xl`}
+                                >
+                                    At your service
+                                </h2>
+                                <p className="mt-6 max-w-md text-lg leading-relaxed text-[#5B5346]">
+                                    Tell us where you are going and how many
+                                    people are travelling. We will recommend a
+                                    vehicle and send a quote.
+                                </p>
+                                <a
+                                    href={whatsappLink(requestMessage)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-10 inline-flex h-[52px] items-center gap-2.5 bg-[#14110B] px-8 text-[15px] font-semibold tracking-wide text-[#F6F1E6] transition-colors duration-300 outline-none hover:bg-[#7A5718] focus-visible:ring-2 focus-visible:ring-[#7A5718] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F1E6]"
+                                >
+                                    <MessageCircle
+                                        className="h-[18px] w-[18px]"
+                                        aria-hidden
+                                    />
+                                    Message us on WhatsApp
+                                </a>
+                            </Reveal>
+
+                            <Reveal wait={160}>
+                                <dl className="divide-y divide-[#14110B]/15 border-y border-[#14110B]/15 text-lg">
+                                    <div className="flex items-center gap-5 py-6">
+                                        <Phone
+                                            className="h-5 w-5 text-[#7A5718]"
+                                            aria-hidden
+                                        />
+                                        <dt className="w-20 text-[#5B5346]">
+                                            Phone
+                                        </dt>
+                                        <dd className={`${SERIF} text-2xl`}>
+                                            <a
+                                                href={CONTACT.phoneHref}
+                                                className="hover:text-[#7A5718]"
+                                            >
+                                                {CONTACT.phoneDisplay}
+                                            </a>
+                                        </dd>
+                                    </div>
+                                    <div className="flex items-center gap-5 py-6">
+                                        <Mail
+                                            className="h-5 w-5 text-[#7A5718]"
+                                            aria-hidden
+                                        />
+                                        <dt className="w-20 text-[#5B5346]">
+                                            Email
+                                        </dt>
+                                        <dd className={`${SERIF} text-2xl`}>
+                                            <a
+                                                href={`mailto:${CONTACT.email}`}
+                                                className="hover:text-[#7A5718]"
+                                            >
+                                                {CONTACT.email}
+                                            </a>
+                                        </dd>
+                                    </div>
+                                    <div className="flex items-center gap-5 py-6">
+                                        <MapPin
+                                            className="h-5 w-5 text-[#7A5718]"
+                                            aria-hidden
+                                        />
+                                        <dt className="w-20 text-[#5B5346]">
+                                            Office
+                                        </dt>
+                                        <dd className={`${SERIF} text-2xl`}>
+                                            {CONTACT.city}
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </Reveal>
+                        </div>
+                    </section>
+                </main>
+
+                <footer className="border-t border-[#C2943F]/30 bg-black text-white/60">
+                    <div className="mx-auto max-w-7xl px-5 py-12 sm:px-10">
+                        <div className="flex flex-col gap-6 text-sm md:flex-row md:items-center md:justify-between">
+                            <p className={`${SERIF} text-xl text-white italic`}>
+                                Where every ride feels first class.
+                            </p>
+                            <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
+                                <Link
+                                    href={auth.user ? dashboard() : login()}
+                                    className={`hover:text-[#E3C77F] ${focusRing}`}
+                                >
+                                    {auth.user ? 'Dashboard' : 'Staff login'}
+                                </Link>
+                                <span>
+                                    © {new Date().getFullYear()} Laxora Car
+                                    Rental
+                                </span>
                             </div>
-
-                            <nav className="flex flex-wrap justify-center gap-6">
-                                {[['#fleet', 'Fleet'], ['#why-us', 'Why Laxora'], ['#how-it-works', 'How It Works'], ['#about', 'About'], ['#contact', 'Contact']].map(([href, label]) => (
-                                    <a key={href} href={href}
-                                        className="text-xs text-white/30 transition-colors hover:text-white/70">
-                                        {label}
-                                    </a>
-                                ))}
-                            </nav>
-
-                            <p className="text-xs text-white/25">© {new Date().getFullYear()} Laxora Car Rental</p>
                         </div>
-                        <p className="mt-6 text-center text-[10px] text-white/15">Where every ride feels first class.</p>
+
+                        {PHOTO_CREDITS.length > 0 && (
+                            <p className="mt-8 border-t border-white/10 pt-6 text-xs leading-relaxed text-white/45">
+                                Photographs:{' '}
+                                {PHOTO_CREDITS.map((credit, index) => (
+                                    <span key={credit.href}>
+                                        {index > 0 && '; '}
+                                        <a
+                                            href={credit.href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="underline hover:text-white/80"
+                                        >
+                                            {credit.subject}
+                                        </a>{' '}
+                                        by {credit.author} ({credit.licence})
+                                    </span>
+                                ))}
+                                .
+                            </p>
+                        )}
                     </div>
                 </footer>
-
             </div>
         </>
     );
